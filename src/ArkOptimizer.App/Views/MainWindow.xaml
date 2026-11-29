@@ -1,0 +1,689 @@
+<Window x:Class="ArkOptimizer.App.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:ArkOptimizer.App.ViewModels"
+        Title="ARK Optimizer — Singleplayer Storage Manager"
+        Width="1120" Height="780"
+        MinWidth="940" MinHeight="660"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BgPrimaryBrush}"
+        Foreground="{StaticResource TextPrimaryBrush}">
+
+    <Window.DataContext>
+        <vm:MainViewModel />
+    </Window.DataContext>
+
+    <Grid Margin="20,16,20,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- TOP HEADER -->
+        <Grid Grid.Row="0" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="ARK Optimizer" FontSize="22" FontWeight="Bold" />
+                    <Border Style="{StaticResource BadgeStyle}" Background="#1E3A5F" Margin="12,0,0,0">
+                        <TextBlock Text="SINGLEPLAYER STORAGE SUITE" FontSize="10.5" FontWeight="Bold"
+                                   Foreground="{StaticResource AccentSkyBrush}" />
+                    </Border>
+                </StackPanel>
+                <TextBlock Text="Native NTFS WOF Compression (LZX / XPRESS)  •  BLAKE3 Atomic Hardlinks  •  Safe Stripping"
+                           FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Content="Analyze"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Command="{Binding AnalyzeCommand}"
+                        Margin="0,0,8,0" Padding="18,9" />
+                <Button Content="Optimize Selected"
+                        Style="{StaticResource PrimaryButtonStyle}"
+                        Command="{Binding OptimizeSelectedCommand}"
+                        Margin="0,0,8,0" Padding="18,9" />
+                <Button Content="Launch ARK"
+                        Style="{StaticResource SuccessButtonStyle}"
+                        Command="{Binding LaunchArkCommand}"
+                        ToolTip="{Binding LaunchArgsPreview, StringFormat=Launches ShooterGame.exe with: {0}}"
+                        Padding="16,9" />
+            </StackPanel>
+        </Grid>
+
+        <!-- FOLDER SELECTION BAR -->
+        <Border Grid.Row="1" Style="{StaticResource CardBorderStyle}" Padding="12" Margin="0,0,0,10">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock Text="ARK Folder:" VerticalAlignment="Center" FontWeight="SemiBold"
+                               Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,10,0" />
+                    <TextBox Grid.Column="1" Text="{Binding ArkPath, UpdateSourceTrigger=PropertyChanged}"
+                             IsEnabled="{Binding IsBusy, Converter={StaticResource InvBool}}"
+                             Margin="0,0,8,0" />
+                    <Button Grid.Column="2" Content="Detect Steam" Style="{StaticResource SecondaryButtonStyle}"
+                            Command="{Binding DetectSteamFolderCommand}"
+                            IsEnabled="{Binding IsBusy, Converter={StaticResource InvBool}}"
+                            Margin="0,0,8,0" />
+                    <Button Grid.Column="3" Content="Browse..." Style="{StaticResource SecondaryButtonStyle}"
+                            Command="{Binding BrowseFolderCommand}"
+                            IsEnabled="{Binding IsBusy, Converter={StaticResource InvBool}}" />
+                </Grid>
+
+                <DockPanel Grid.Row="1" Margin="0,8,0,0">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Border Style="{StaticResource BadgeStyle}" Background="#1410B981" Margin="6,0,0,0"
+                                Visibility="{Binding IsNtfsDrive, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="NTFS OK" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentEmeraldBrush}" />
+                        </Border>
+                        <Border Style="{StaticResource BadgeStyle}" Background="#26F59E0B" Margin="6,0,0,0"
+                                Visibility="{Binding IsSteamDownloading, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="STEAM DOWNLOAD ACTIVE" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentAmberBrush}" />
+                        </Border>
+                        <Border Style="{StaticResource BadgeStyle}" Background="#26F43F5E" Margin="6,0,0,0"
+                                Visibility="{Binding IsArkRunning, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="ARK RUNNING" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentRoseBrush}" />
+                        </Border>
+                    </StackPanel>
+                    <TextBlock Text="{Binding FolderStatusText}" FontSize="12"
+                               Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                </DockPanel>
+            </Grid>
+        </Border>
+
+        <!-- MAIN TABBED WORKSPACE -->
+        <TabControl Grid.Row="2">
+
+            <!-- TAB 1: OVERVIEW -->
+            <TabItem Header="Overview">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- KPI METRIC CARDS -->
+                    <UniformGrid Grid.Row="0" Columns="5" Margin="0,0,0,10">
+                        <Border Style="{StaticResource CardBorderStyle}" Padding="13" Margin="0,0,6,0">
+                            <StackPanel>
+                                <TextBlock Text="LOGICAL SIZE" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}" />
+                                <TextBlock Text="{Binding LogicalSizeText}" FontSize="20" FontWeight="Bold" Margin="0,5,0,2" />
+                                <TextBlock Text="Reported by game" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource CardBorderStyle}" Padding="13" Margin="3,0,3,0">
+                            <StackPanel>
+                                <TextBlock Text="PHYSICAL ON-DISK" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}" />
+                                <TextBlock Text="{Binding PhysicalSizeText}" FontSize="20" FontWeight="Bold"
+                                           Foreground="{StaticResource AccentSkyBrush}" Margin="0,5,0,2" />
+                                <TextBlock Text="Actual NTFS usage" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource CardBorderStyle}" Padding="13" Margin="3,0,3,0">
+                            <StackPanel>
+                                <TextBlock Text="SAVED SO FAR" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}" />
+                                <TextBlock Text="{Binding AlreadySavedText}" FontSize="18" FontWeight="Bold"
+                                           Foreground="{StaticResource AccentEmeraldBrush}" Margin="0,5,0,2" />
+                                <TextBlock Text="{Binding AlreadySavedDetailText}" FontSize="10.5"
+                                           Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis"
+                                           ToolTip="{Binding AlreadySavedDetailText}" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource CardBorderStyle}" Padding="13" Margin="3,0,3,0">
+                            <StackPanel>
+                                <TextBlock Text="EST. WOF SAVINGS" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}" />
+                                <TextBlock Text="{Binding EstimatedCompressionSavingsText}" FontSize="18" FontWeight="Bold"
+                                           Foreground="{StaticResource AccentSkyBrush}" Margin="0,5,0,2" />
+                                <TextBlock Text="{Binding EstimatedCompressionDetailText}" FontSize="10.5"
+                                           Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis"
+                                           ToolTip="{Binding EstimatedCompressionDetailText}" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource CardBorderStyle}" Padding="13" Margin="6,0,0,0">
+                            <StackPanel>
+                                <TextBlock Text="SELECTED TO STRIP" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource TextMutedBrush}" />
+                                <TextBlock Text="{Binding EstimatedStripSavingsText}" FontSize="20" FontWeight="Bold"
+                                           Foreground="{StaticResource AccentAmberBrush}" Margin="0,5,0,2" />
+                                <TextBlock Text="Safe Stripping tab" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+                            </StackPanel>
+                        </Border>
+                    </UniformGrid>
+
+                    <!-- PIPELINE MODULE TOGGLES -->
+                    <Border Grid.Row="1" Style="{StaticResource CardBorderStyle}" Padding="14" Margin="0,0,0,10">
+                        <StackPanel>
+                            <TextBlock Text="Optimization Pipeline (Executed in Optimal Order)"
+                                       FontSize="13.5" FontWeight="SemiBold" Margin="0,0,0,8" />
+
+                            <UniformGrid Columns="3">
+                                <Border Background="{StaticResource BgElevatedBrush}" CornerRadius="8" Padding="11" Margin="0,0,6,0">
+                                    <StackPanel>
+                                        <CheckBox Content="1. Safe Stripping" FontWeight="SemiBold"
+                                                  IsChecked="{Binding EnableSafeStripping}" />
+                                        <TextBlock Text="Deletes .SM4 shaders, singleplayer bloat (.pdb/Server/BattlEye), unused maps, languages, movies &amp; old .bak saves first."
+                                                   FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"
+                                                   TextWrapping="Wrap" Margin="26,5,0,0" />
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Background="{StaticResource BgElevatedBrush}" CornerRadius="8" Padding="11" Margin="3,0,3,0">
+                                    <StackPanel>
+                                        <CheckBox Content="2. Hardlink Deduplication" FontWeight="SemiBold"
+                                                  IsChecked="{Binding EnableDeduplication}" />
+                                        <TextBlock Text="Scans Content &amp; SeekFreeContent with BLAKE3 and atomically hardlinks identical assets across maps/mods."
+                                                   FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"
+                                                   TextWrapping="Wrap" Margin="26,5,0,0" />
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Background="{StaticResource BgElevatedBrush}" CornerRadius="8" Padding="11" Margin="6,0,0,0">
+                                    <StackPanel>
+                                        <CheckBox Content="3. NTFS WOF Compression" FontWeight="SemiBold"
+                                                  IsChecked="{Binding EnableNtfsCompression}" />
+                                        <TextBlock Text="Multi-threaded LZX / XPRESS compression via native Windows WOF API. Compresses each physical file once."
+                                                   FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"
+                                                   TextWrapping="Wrap" Margin="26,5,0,0" />
+                                    </StackPanel>
+                                </Border>
+                            </UniformGrid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- SINGLEPLAYER LAUNCH OPTIONS -->
+                    <Border Grid.Row="2" Style="{StaticResource CardBorderStyle}" Padding="12,10" Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Launch Flags:" FontWeight="SemiBold" FontSize="12.5"
+                                       Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <CheckBox Content="-NoBattlEye" IsChecked="{Binding FlagNoBattlEye}" Margin="0,0,14,0" FontSize="12.5" />
+                                <CheckBox Content="-USEALLAVAILABLECORES" IsChecked="{Binding FlagUseAllCores}" Margin="0,0,14,0" FontSize="12.5" />
+                                <CheckBox Content="-nomansky" IsChecked="{Binding FlagNoManSky}" Margin="0,0,14,0" FontSize="12.5"
+                                          ToolTip="Disables sky volumetric effects for extra FPS" />
+                                <CheckBox Content="-lowmemory" IsChecked="{Binding FlagLowMemory}" Margin="0,0,14,0" FontSize="12.5"
+                                          ToolTip="Reduces RAM usage on systems with &lt;= 16 GB RAM" />
+                            </StackPanel>
+                            <Grid Grid.Column="2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Extra:" FontSize="12" Foreground="{StaticResource TextMutedBrush}"
+                                           VerticalAlignment="Center" Margin="0,0,6,0" />
+                                <TextBox Grid.Column="1" Text="{Binding CustomLaunchArgs, UpdateSourceTrigger=PropertyChanged}"
+                                         Padding="8,4" FontSize="12"
+                                         ToolTip="Optional custom launch flags (e.g. -norhithread -high)" />
+                            </Grid>
+                        </Grid>
+                    </Border>
+
+                    <!-- ACTIVITY LOG -->
+                    <Border Grid.Row="3" Style="{StaticResource CardBorderStyle}" Padding="14">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <DockPanel Margin="0,0,0,8">
+                                <Button DockPanel.Dock="Right" Content="Copy Log" Style="{StaticResource SecondaryButtonStyle}"
+                                        Command="{Binding CopyLogCommand}" Padding="10,4" FontSize="12" />
+                                <TextBlock Text="Activity Log" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            </DockPanel>
+                            <TextBox Grid.Row="1" Text="{Binding ActivityLog, Mode=OneWay}"
+                                     IsReadOnly="True" AcceptsReturn="True"
+                                     VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                                     VerticalContentAlignment="Top"
+                                     FontFamily="Consolas" FontSize="12"
+                                     Foreground="{StaticResource TextSecondaryBrush}" />
+                        </Grid>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- TAB 2: NTFS COMPRESSION -->
+            <TabItem Header="NTFS Compression">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="Windows Overlay Filter (WOF) Transparent Compression"
+                                           FontSize="16" FontWeight="Bold" />
+                                <TextBlock Text="Uses native wofutil.dll (same engine as compact.exe, but multi-threaded and hardlink-aware). Windows decompresses game files on-the-fly during reads — ARK and Steam file verification work seamlessly."
+                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           TextWrapping="Wrap" Margin="0,4,0,14" FontSize="12.5" />
+
+                                <TextBlock Text="Compression Algorithm" FontWeight="SemiBold" FontSize="13.5" Margin="0,0,0,8" />
+                                <ListBox ItemsSource="{Binding AlgorithmChoices}"
+                                         SelectedItem="{Binding SelectedAlgorithm}"
+                                         Background="Transparent" BorderThickness="0">
+                                    <ListBox.ItemContainerStyle>
+                                        <Style TargetType="ListBoxItem">
+                                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                            <Setter Property="Padding" Value="0" />
+                                            <Setter Property="Margin" Value="0,0,0,6" />
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="ListBoxItem">
+                                                        <Border x:Name="card"
+                                                                Background="{StaticResource BgElevatedBrush}"
+                                                                BorderBrush="{StaticResource BorderSubtleBrush}"
+                                                                BorderThickness="1.5"
+                                                                CornerRadius="8"
+                                                                Padding="12,10"
+                                                                Cursor="Hand">
+                                                            <ContentPresenter />
+                                                        </Border>
+                                                        <ControlTemplate.Triggers>
+                                                            <Trigger Property="IsSelected" Value="True">
+                                                                <Setter TargetName="card" Property="BorderBrush" Value="{StaticResource AccentSkyBrush}" />
+                                                                <Setter TargetName="card" Property="Background" Value="#1B3252" />
+                                                            </Trigger>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter TargetName="card" Property="BorderBrush" Value="{StaticResource AccentSkyBrush}" />
+                                                            </Trigger>
+                                                        </ControlTemplate.Triggers>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </Style>
+                                    </ListBox.ItemContainerStyle>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13.5" />
+                                                <TextBlock Text="{Binding Description}" FontSize="12"
+                                                           Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Margin="0,0,16,0">
+                                    <DockPanel Margin="0,0,0,6">
+                                        <TextBlock DockPanel.Dock="Right"
+                                                   Text="{Binding CompressionThreads, StringFormat={}{0} threads}"
+                                                   FontWeight="Bold" Foreground="{StaticResource AccentSkyBrush}" />
+                                        <TextBlock Text="CPU Thread Limit" FontWeight="SemiBold" FontSize="13.5" />
+                                    </DockPanel>
+                                    <Slider Minimum="1" Maximum="{Binding MaxAvailableThreads}"
+                                            Value="{Binding CompressionThreads}"
+                                            TickFrequency="1" IsSnapToTickEnabled="True" />
+                                    <TextBlock Text="Lowering threads keeps your PC responsive while compressing 200+ GB of ARK assets."
+                                               FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
+                                               TextWrapping="Wrap" Margin="0,6,0,0" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <CheckBox Content="Skip files already compressed with this algorithm"
+                                              IsChecked="{Binding SkipAlreadyCompressed}" Margin="0,0,0,10" />
+                                    <CheckBox Content="Skip incompressible formats (.mp4, .wmv, .ogg, .bik, .zip, .png, .jpg)"
+                                              IsChecked="{Binding SkipIncompressibleExtensions}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button Content="Decompress All (Restore)"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    Command="{Binding DecompressAllCommand}"
+                                    Margin="0,0,10,0" Padding="16,9" />
+                            <Button Content="Compress Now"
+                                    Style="{StaticResource PrimaryButtonStyle}"
+                                    Command="{Binding CompressOnlyCommand}"
+                                    Padding="20,9" />
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- TAB 3: DEDUPLICATION -->
+            <TabItem Header="Deduplication">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Border Grid.Row="0" Style="{StaticResource CardBorderStyle}" Margin="0,0,0,12">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Margin="0,0,16,0">
+                                <TextBlock Text="NTFS Hardlink Deduplication (Content &amp; SeekFreeContent)"
+                                           FontSize="16" FontWeight="Bold" />
+                                <TextBlock Text="Finds byte-identical assets across ShooterGame\Content and ShooterGame\SeekFreeContent using Size + 64KB Pre-Hash + full BLAKE3 cryptographic hash, then replaces duplicates atomically with NTFS hardlinks. Saved games and .ini configs are strictly excluded."
+                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           TextWrapping="Wrap" Margin="0,4,0,6" FontSize="12.5" />
+                                <TextBlock Text="{Binding DedupSummaryText}"
+                                           Foreground="{StaticResource AccentSkyBrush}" FontSize="12.5" FontWeight="SemiBold" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                <TextBlock Text="RECLAIMABLE SPACE" FontSize="11" FontWeight="Bold"
+                                           Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Right" />
+                                <TextBlock Text="{Binding DedupReclaimableText}" FontSize="22" FontWeight="Bold"
+                                           Foreground="{StaticResource AccentEmeraldBrush}" HorizontalAlignment="Right" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding DuplicateGroups}" Margin="0,0,0,12">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="File Name" Binding="{Binding FileName}" Width="220" />
+                            <DataGridTextColumn Header="Canonical Path" Binding="{Binding CanonicalRelative}" Width="*" />
+                            <DataGridTextColumn Header="Copies" Binding="{Binding CopyCount}" Width="75" />
+                            <DataGridTextColumn Header="File Size" Binding="{Binding SingleFileSize}" Width="105" />
+                            <DataGridTextColumn Header="Reclaimable" Binding="{Binding ReclaimableFormatted}" Width="115" />
+                            <DataGridTextColumn Header="BLAKE3" Binding="{Binding ShortHash}" Width="120" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Content="Scan Duplicates"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Command="{Binding ScanDuplicatesCommand}"
+                                Margin="0,0,10,0" Padding="18,9" />
+                        <Button Content="Deduplicate Now"
+                                Style="{StaticResource PrimaryButtonStyle}"
+                                Command="{Binding DeduplicateOnlyCommand}"
+                                Padding="20,9" />
+                    </StackPanel>
+                </Grid>
+            </TabItem>
+
+            <!-- TAB 4: SAFE STRIPPING -->
+            <TabItem Header="Safe Stripping">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
+                        <StackPanel>
+
+                            <!-- 1A. DX10 .SM4 SHADER FALLBACKS -->
+                            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,4">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Sm4SelectedSizeText}"
+                                                   FontWeight="SemiBold" Foreground="{StaticResource AccentEmeraldBrush}" VerticalAlignment="Center" />
+                                        <CheckBox Content="DirectX 10 Shader Fallbacks (*.SM4) — safe on any modern DX11 GPU"
+                                                  FontWeight="Bold" FontSize="14"
+                                                  IsChecked="{Binding StripSm4Shaders}" />
+                                    </DockPanel>
+                                    <TextBlock Text="Legacy Shader Model 4 bundles are only loaded when launching ARK with -sm4 / -d3d10. Removing them frees gigabytes instantly with zero effect on DirectX 11 gameplay."
+                                               FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
+                                               TextWrapping="Wrap" Margin="26,0,0,0" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 1B. SINGLEPLAYER BLOAT (PDB, DEDICATED SERVER, BATTLEYE, LOC SOURCES) -->
+                            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,4">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding BloatSelectedSizeText}"
+                                                   FontWeight="SemiBold" Foreground="{StaticResource AccentEmeraldBrush}" VerticalAlignment="Center" />
+                                        <CheckBox Content="Singleplayer Bloat (Debug .pdb Symbols, ShooterGameServer.exe, BattlEye, Loc Sources)"
+                                                  FontWeight="Bold" FontSize="14"
+                                                  IsChecked="{Binding StripSingleplayerBloat}" />
+                                    </DockPanel>
+                                    <TextBlock Text="Removes developer crash symbol files (*.pdb), the dedicated multiplayer server executable, BattlEye anti-cheat files, and uncompiled UE4 localization sources (.archive/.manifest) that singleplayer never uses."
+                                               FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
+                                               TextWrapping="Wrap" Margin="26,0,0,0" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 2. UNUSED MAPS -->
+                            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,6">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding MapsSelectedSizeText}"
+                                                   FontWeight="SemiBold" Foreground="{StaticResource AccentAmberBrush}" VerticalAlignment="Center" />
+                                        <CheckBox Content="Unused Maps (SeekFreeContent &amp; Maps) — check maps to REMOVE"
+                                                  FontWeight="Bold" FontSize="14"
+                                                  IsChecked="{Binding StripUnusedMaps}" />
+                                    </DockPanel>
+
+                                    <Border Background="#1838BDF8" CornerRadius="6" Padding="10,6" Margin="0,0,0,10">
+                                        <TextBlock Text="Tip: For official Steam DLC maps, unchecking them in Steam → Properties → DLC is the most permanent way to prevent Steam from re-downloading them on updates. Large map folders are permanently deleted."
+                                                   FontSize="12" Foreground="{StaticResource AccentSkyBrush}" TextWrapping="Wrap" />
+                                    </Border>
+
+                                    <ItemsControl ItemsSource="{Binding Maps}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{StaticResource BgElevatedBrush}" CornerRadius="6"
+                                                        Padding="10,7" Margin="0,0,0,5" ToolTip="{Binding PathsTooltip}">
+                                                    <DockPanel>
+                                                        <TextBlock DockPanel.Dock="Right" Text="{Binding SizeFormatted}"
+                                                                   FontWeight="SemiBold" VerticalAlignment="Center" Margin="12,0,0,0" />
+                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                            <CheckBox Content="{Binding DisplayName}" IsChecked="{Binding IsSelected}" />
+                                                            <Border Style="{StaticResource BadgeStyle}" Background="#2CF59E0B" Margin="10,0,0,0"
+                                                                    Visibility="{Binding IsBaseMapWarning, Converter={StaticResource BoolToVis}}"
+                                                                    ToolTip="{Binding WarningNote}">
+                                                                <TextBlock Text="BASE MAP — CAUTION" FontSize="10" FontWeight="Bold"
+                                                                           Foreground="{StaticResource AccentAmberBrush}" />
+                                                            </Border>
+                                                        </StackPanel>
+                                                    </DockPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 2. LOCALIZATIONS -->
+                            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,8">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding LanguagesRemoveSizeText}"
+                                                   FontWeight="SemiBold" Foreground="{StaticResource AccentAmberBrush}" VerticalAlignment="Center" />
+                                        <CheckBox Content="Unused Localizations — CHECK languages you want to KEEP (unchecked will be removed)"
+                                                  FontWeight="Bold" FontSize="14"
+                                                  IsChecked="{Binding StripUnusedLanguages}" />
+                                    </DockPanel>
+
+                                    <ItemsControl ItemsSource="{Binding Languages}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{StaticResource BgElevatedBrush}" CornerRadius="6"
+                                                        Padding="10,6" Margin="0,0,8,8" MinWidth="245">
+                                                    <DockPanel>
+                                                        <TextBlock DockPanel.Dock="Right" Text="{Binding SizeFormatted}"
+                                                                   FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
+                                                                   VerticalAlignment="Center" Margin="8,0,0,0" />
+                                                        <CheckBox Content="{Binding DisplayName}"
+                                                                  IsChecked="{Binding KeepSelected}"
+                                                                  IsEnabled="{Binding CanToggle}" />
+                                                    </DockPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 3. MOVIES (.MP4) -->
+                            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,8">
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding MoviesSelectedSizeText}"
+                                                       FontWeight="SemiBold" Foreground="{StaticResource AccentAmberBrush}"
+                                                       VerticalAlignment="Center" Margin="0,0,10,0" />
+                                            <Button Content="All" Style="{StaticResource SecondaryButtonStyle}"
+                                                    Command="{Binding SelectAllMoviesCommand}" Padding="10,3" FontSize="11.5" Margin="0,0,6,0" />
+                                            <Button Content="None" Style="{StaticResource SecondaryButtonStyle}"
+                                                    Command="{Binding ClearAllMoviesCommand}" Padding="10,3" FontSize="11.5" />
+                                        </StackPanel>
+                                        <CheckBox Content="Intro &amp; Cutscene Movies (.mp4 &amp; .wmv in ShooterGame\Content\Movies)"
+                                                  FontWeight="Bold" FontSize="14"
+                                                  IsChecked="{Binding StripMovies}" />
+                                    </DockPanel>
+
+                                    <ItemsControl ItemsSource="{Binding Movies}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <DockPanel Margin="4,3">
+                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding SizeFormatted}"
+                                                               FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                                                    <CheckBox Content="{Binding RelativePath}" IsChecked="{Binding IsSelected}" />
+                                                </DockPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 4. OLD SAVE BACKUPS -->
+                            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,8">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding BackupsSelectedSizeText}"
+                                                   FontWeight="SemiBold" Foreground="{StaticResource AccentAmberBrush}" VerticalAlignment="Center" />
+                                        <CheckBox Content="Old Save Backups (.bak &amp; dated snapshots — active .ark saves are NEVER touched)"
+                                                  FontWeight="Bold" FontSize="14"
+                                                  IsChecked="{Binding StripOldBackups}" />
+                                    </DockPanel>
+
+                                    <CheckBox Content="Protect newest 1 backup per map folder (recommended safety net)"
+                                              IsChecked="{Binding KeepNewestOneBackupPerMap}"
+                                              Foreground="{StaticResource AccentEmeraldBrush}"
+                                              Margin="24,0,0,8" />
+
+                                    <ItemsControl ItemsSource="{Binding SaveBackups}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <DockPanel Margin="4,3">
+                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding SizeFormatted}"
+                                                               FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="10,0,0,0" />
+                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding LastWriteFormatted}"
+                                                               FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" />
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <CheckBox Content="{Binding RelativePath}"
+                                                                  IsChecked="{Binding IsSelected}"
+                                                                  IsEnabled="{Binding CanToggle}" />
+                                                        <Border Style="{StaticResource BadgeStyle}" Background="#1B10B981" Margin="8,0,0,0"
+                                                                Visibility="{Binding IsProtectedByNewestRule, Converter={StaticResource BoolToVis}}">
+                                                            <TextBlock Text="NEWEST KEPT" FontSize="10" FontWeight="Bold"
+                                                                       Foreground="{StaticResource AccentEmeraldBrush}" />
+                                                        </Border>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 5. LOGS & CRASH DUMPS -->
+                            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding LogsSelectedSizeText}"
+                                                   FontWeight="SemiBold" Foreground="{StaticResource AccentAmberBrush}" VerticalAlignment="Center" />
+                                        <CheckBox Content="Logs &amp; Crash Dumps (Saved\Logs, Saved\Crashes, *.dmp)"
+                                                  FontWeight="Bold" FontSize="14"
+                                                  IsChecked="{Binding StripLogsAndCrashes}" />
+                                    </DockPanel>
+                                </StackPanel>
+                            </Border>
+
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- SAFE STRIPPING FOOTER -->
+                    <Border Grid.Row="1" Style="{StaticResource CardBorderStyle}" Padding="12" Margin="0,10,0,0">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="Clean Selected Now"
+                                    Style="{StaticResource DangerButtonStyle}"
+                                    Command="{Binding StripOnlyCommand}"
+                                    Padding="18,8" />
+                            <CheckBox Content="Use Windows Recycle Bin for smaller files (languages, movies, backups, logs); permanent delete for large map folders"
+                                      IsChecked="{Binding UseRecycleBinForSmallFiles}"
+                                      VerticalAlignment="Center" />
+                        </DockPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+        </TabControl>
+
+        <!-- LIVE PROGRESS FOOTER -->
+        <Border Grid.Row="3" Style="{StaticResource CardBorderStyle}" Padding="14,10" Margin="0,12,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Margin="0,0,14,0">
+                    <DockPanel Margin="0,0,0,5">
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding ProgressStatsText}"
+                                   FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentSkyBrush}" />
+                        <TextBlock Text="{Binding CurrentStage}" FontSize="13" FontWeight="SemiBold" />
+                    </DockPanel>
+                    <ProgressBar Minimum="0" Maximum="100"
+                                 Value="{Binding ProgressPercent}"
+                                 IsIndeterminate="{Binding IsProgressIndeterminate}" />
+                    <TextBlock Text="{Binding CurrentItem}" FontSize="11.5"
+                               Foreground="{StaticResource TextMutedBrush}"
+                               TextTrimming="CharacterEllipsis" Margin="0,4,0,0" />
+                </StackPanel>
+
+                <Button Grid.Column="1" Content="Cancel"
+                        Style="{StaticResource DangerButtonStyle}"
+                        Command="{Binding CancelOperationCommand}"
+                        Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}"
+                        VerticalAlignment="Center" Padding="16,8" />
+            </Grid>
+        </Border>
+    </Grid>
+</Window>
